@@ -172,6 +172,9 @@ var (
 func parseInstructions(blob string) []string {
 	blob = strings.ReplaceAll(blob, "\r\n", "\n")
 	blob = strings.ReplaceAll(blob, "\\n", "\n")
+	// Replace non-breaking spaces with regular spaces so sentence boundaries
+	// like "aside.\u00a0Next" are detected.
+	blob = strings.ReplaceAll(blob, "\u00a0", " ")
 
 	var steps []string
 	for _, line := range strings.Split(blob, "\n") {

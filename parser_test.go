@@ -79,3 +79,16 @@ func TestParseInstructionsSplitsSentences(t *testing.T) {
 		t.Errorf("parseInstructions mismatch\ngot:  %v\nwant: %v", got, want)
 	}
 }
+
+func TestParseInstructionsHandlesNonBreakingSpace(t *testing.T) {
+	blob := "Cook the bhindi.\u00a0Next we will roast the potatoes. Serve hot."
+	got := parseInstructions(blob)
+	want := []string{
+		"Cook the bhindi",
+		"Next we will roast the potatoes",
+		"Serve hot",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("parseInstructions mismatch\ngot:  %v\nwant: %v", got, want)
+	}
+}
