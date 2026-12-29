@@ -160,7 +160,15 @@ func hasDigit(s string) bool {
 	return false
 }
 
-// parseInstructions splits a raw instruction blob into individual steps.
+var (
+	stepPrefixRE           = regexp.MustCompile(`^\s*(?:\d+[.):-]\s+|Step\s+\d+[:.-]?\s*)`)
+	missingSpaceAfterEndRE = regexp.MustCompile(`([.!?])([A-Z])`)
+	sentenceBoundaryRE     = regexp.MustCompile(`[.!?]\s+`)
+)
+
+// parseInstructions splits a raw instruction blob into individual steps. It
+// splits on newlines first, then further splits multi-sentence lines into
+// separate steps.
 func parseInstructions(blob string) []string {
 	blob = strings.ReplaceAll(blob, "\r\n", "\n")
 	blob = strings.ReplaceAll(blob, "\\n", "\n")
@@ -168,12 +176,40 @@ func parseInstructions(blob string) []string {
 	var steps []string
 	for _, line := range strings.Split(blob, "\n") {
 		line = strings.TrimSpace(line)
-		line = regexp.MustCompile(`^\s*(?:\d+[.):-]\s+|Step\s+\d+[:.-]?\s*)`).ReplaceAllString(line, "")
+		line = stepPrefixRE.ReplaceAllString(line, "")
 		line = strings.TrimSpace(line)
 		if line == "" {
 			continue
 		}
-		steps = append(steps, line)
+		steps = append(steps, splitSentences(line)...)
 	}
 	return steps
+}
+
+// splitSentences splits text into sentence-level steps. It handles missing
+// spaces after periods (common in the dataset) and avoids splitting on decimal
+// numbers by re-joining fragments that start with a digit.
+func splitSentences(text string) []string {
+	// Add a space after sentence-ending punctuation when it is immediately
+	// followed by an uppercase letter, e.g. "colander.Pass" -> "colander. Pass".
+	text = missingSpaceAfterEndRE.ReplaceAllString(text, "$1 $2")
+
+	raw := sentenceBoundaryRE.Split(text, -1)
+	var out []string
+	for _, s := range raw {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
+		// Trim trailing sentence-ending punctuation.
+		s = strings.TrimRight(s, ".!?,;")
+		// If a fragment starts with a digit, it is likely the second half of a
+		// decimal ("1.5 minutes"); merge it back into the previous step.
+		if len(out) > 0 && len(s) > 0 && s[0] >= '0' && s[0] <= '9' {
+			out[len(out)-1] = out[len(out)-1] + "." + s
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
 }

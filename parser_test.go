@@ -45,7 +45,7 @@ func TestParseIngredients(t *testing.T) {
 func TestParseInstructions(t *testing.T) {
 	blob := "1. Wash the rice.\n2. Boil water.\n\n3. Serve hot."
 	got := parseInstructions(blob)
-	want := []string{"Wash the rice.", "Boil water.", "Serve hot."}
+	want := []string{"Wash the rice", "Boil water", "Serve hot"}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("parseInstructions mismatch\ngot:  %v\nwant: %v", got, want)
 	}
@@ -62,5 +62,20 @@ func TestParseIngredientsHandlesParentheses(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("parseIngredients mismatch\ngot:  %+v\nwant: %+v", got, want)
+	}
+}
+
+func TestParseInstructionsSplitsSentences(t *testing.T) {
+	blob := "Boil water. Drain it.Pass cold water. Simmer for 1.5 minutes. Serve hot."
+	got := parseInstructions(blob)
+	want := []string{
+		"Boil water",
+		"Drain it",
+		"Pass cold water",
+		"Simmer for 1.5 minutes",
+		"Serve hot",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("parseInstructions mismatch\ngot:  %v\nwant: %v", got, want)
 	}
 }
